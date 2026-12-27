@@ -142,3 +142,10 @@ Every [DECIDE] choice and every conflict between plan.md and reality is recorded
 - **Decision:** I labelled every unlabelled violation (12 calls) by finding the transcript segment that carries the scripted line; the detector output was not consulted. Re-run with strict +-5 s matching: `rules_plus_llm` precision 84%, recall 91% (was 88% / 96% on rule-only matching); timestamp accuracy 95%; dev 78% / 88%, test 88% / 93%; 0 of 8 clean calls flagged. `rules_only` 66% / 83% (unchanged; it is a candidate generator, its weak patterns are meant for the LLM to judge).
 - **Not changed:** no lexicon or prompt edits this round. The remaining errors are call_08 and call_25 (test: V9 also flagged where the key says V3; V9's own definition includes menace, so the overlap is real), call_11 (dev: V4 flagged on "case file ho chuka hai"; arguably right), call_16 (dev: the LLM flagged the "I will tell your employer" line 5 s before the labelled line; the substance is right). Editing rules or keys to fit test-call errors would make the test numbers meaningless.
 
+
+## D-033 — A scheduled job keeps the free Supabase project from being paused
+- **Context:** Supabase pauses free projects with too little database activity in 7 days (warning email, December 2026). Its docs say a few database requests a day is typically enough, with no guarantee.
+- **Decision:** Vercel cron (`web/vercel.json`, four daily jobs, the free plan's limit is one run a day per job) calls `/api/keep-alive`, which reaches the database two ways: five requests straight to Supabase Storage, and a few reads through the API.
+- **Why not only ping the API:** Render's front door answered automated requests with a Cloudflare robot check (429) while the free server slept, so such a ping can fail without reaching the database. Browsers got through.
+- **Why Storage needs no key:** asking for a public file makes the storage service look the bucket up in Postgres before refusing. Measured with `pg_stat_statements`: 5 requests, 5 queries.
+- **Limits:** only a paid plan is guaranteed not to be paused. If the project moves, change `SUPABASE_URL` in the route.

@@ -45,6 +45,7 @@ Live-upload test on the deployed site (one short call; spends about 0.7 Gnani cr
 - Remote `origin` is https://github.com/Abhi-0703/Samaritan (public). `main` was pushed on 2026-11-05 with the user's go-ahead, over HTTPS using the `gh` credential helper (no SSH key is set up on this Mac). Only `.env.example` files are on GitHub. Later pushes need the user's go-ahead each time.
 
 ## Known issues
+- Free-plan upkeep: `/api/keep-alive` runs four times a day from Vercel cron so Supabase is not paused (D-033). Check it under Vercel > project > Settings > Cron Jobs.
 - Mock state resets on a full page reload; navigating inside the app keeps it.
 - Use `/opt/homebrew/bin/python3.11` for the API (system python3 is 3.9.6). ffmpeg 9.0.2 is installed (D-015).
 - Next dev overlay badge can sit over the sidebar's Collapse button in development only.
