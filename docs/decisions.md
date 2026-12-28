@@ -146,6 +146,13 @@ Every [DECIDE] choice and every conflict between plan.md and reality is recorded
 ## D-033 — A scheduled job keeps the free Supabase project from being paused
 - **Context:** Supabase pauses free projects with too little database activity in 7 days (warning email, December 2026). Its docs say a few database requests a day is typically enough, with no guarantee.
 - **Decision:** Vercel cron (`web/vercel.json`, four daily jobs, the free plan's limit is one run a day per job) calls `/api/keep-alive`, which reaches the database two ways: five requests straight to Supabase Storage, and a few reads through the API.
-- **Why not only ping the API:** Render's front door answered automated requests with a Cloudflare robot check (429) while the free server slept, so such a ping can fail without reaching the database. Browsers got through.
+- **Why not only ping the API:** Render's front door answered automated requests with a Cloudflare robot check (429) while the free server slept, so such a ping can fail without reaching the database (see D-034: the web app's own requests can be blocked too).
 - **Why Storage needs no key:** asking for a public file makes the storage service look the bucket up in Postgres before refusing. Measured with `pg_stat_statements`: 5 requests, 5 queries.
 - **Limits:** only a paid plan is guaranteed not to be paused. If the project moves, change `SUPABASE_URL` in the route.
+
+## D-034 — The database keeps the Render server awake; the site offers a wake button
+- **Context:** on 2026-12-28 the live site was stuck on "server is not responding". While the free Render server sleeps, Cloudflare in front of it answers with a robot check (429, `cf-mitigated: challenge`, no CORS headers). Background requests cannot answer it, so the site could not wake the server. The Vercel job (D-033) was blocked too.
+- **Decision:** `supabase/keep_awake.sql` schedules a request every 10 minutes from the database (pg_cron and pg_net), under Render's 15-minute limit. If the server still sleeps, the banner offers "Wake the server", which opens the API in a tab where a person can pass the check; the page then fills in by itself.
+- **Why not Vercel cron:** the free plan runs each job at most once a day.
+- **Cost:** none, but it uses about 744 of the workspace's 750 free Render hours a month, so a second free Render service would run them out. Staff on Render's forum advise a paid instance over keeping a free one awake.
+- **To stop it:** `select cron.unschedule('keep-render-awake');`
